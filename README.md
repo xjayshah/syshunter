@@ -21,6 +21,10 @@ Open the address printed by Vite. Run `npm run build` to create the static `dist
 - `src/components/Scale.tsx` contains the scale calculator.
 - `src/styles.css` contains the layout and visual styles.
 
+Use the theme button in the top bar to switch between light and dark mode. The preference is stored in the browser.
+
+The Database component supports multiple engines in the inspector. Older diagrams with database-specific components remain readable, and their existing data is preserved.
+
 The latest diagram and local library are stored in localStorage. Export files to back up diagrams or move them between browsers. The file picker requires browser support; other browsers use a download.
 
 ## Shortcuts

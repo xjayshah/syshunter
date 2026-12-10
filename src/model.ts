@@ -5,6 +5,8 @@ export type EdgeData = { kind:'sync'|'async'|'replication'|'bidirectional'; labe
 export type DiagramNode = Node<NodeData>;
 export type DiagramEdge = Edge<EdgeData>;
 export type Document = { app:'syshunter'; version:1; meta:{name:string;updatedAt:string}; customComponents:ComponentDef[]; nodes:DiagramNode[]; edges:DiagramEdge[]; viewport:Viewport };
+export const NODE_WIDTH=210;
+export const NODE_HEIGHT=72;
 export const uid = () => Math.random().toString(36).slice(2,10);
 export function makeNode(componentId:string, x:number, y:number, custom:ComponentDef[] = [], label?:string):DiagramNode {
  const def = [...components,...custom].find(c=>c.id===componentId); return {id:uid(),type:'component',position:{x,y},data:{componentId,label:label ?? def?.label ?? componentId,tech:def?.defaults?.tech ?? '',replicas:def?.defaults?.replicas ?? 1,note:def?.defaults?.note ?? '',failed:false},...(componentId==='region'?{style:{width:400,height:250},zIndex:-1}:componentId==='sticky'?{style:{width:240}}:{})};
@@ -33,7 +35,7 @@ export function validateDocument(value:unknown):value is Document {
  if(d.app!=='syshunter'||d.version!==1||!d.meta||typeof d.meta.name!=='string'||typeof d.meta.updatedAt!=='string'||!Number.isFinite(Date.parse(d.meta.updatedAt))||!Array.isArray(d.nodes)||!Array.isArray(d.edges)||!Array.isArray(d.customComponents)||!d.viewport) return false;
  const componentIds=new Set(components.map(c=>c.id));
  for(const c of d.customComponents){
-  if(!c||typeof c.id!=='string'||!c.id||componentIds.has(c.id)||typeof c.label!=='string'||!c.label.trim()||typeof c.icon!=='string'||!categories.includes(c.category)||!c.info||typeof c.info.summary!=='string'||typeof c.info.useWhen!=='string'||typeof c.info.avoidWhen!=='string'||!Array.isArray(c.info.tradeOffs)||!c.info.tradeOffs.every((s:unknown)=>typeof s==='string')||(c.techOptions!==undefined&&(!Array.isArray(c.techOptions)||!c.techOptions.every((s:unknown)=>typeof s==='string'))))return false;
+  if(!c||typeof c.id!=='string'||!c.id||componentIds.has(c.id)||typeof c.label!=='string'||!c.label.trim()||typeof c.icon!=='string'||(c.tone!==undefined&&!['blue','green','purple','teal','amber','orange','red','pink','lime','slate'].includes(c.tone))||!categories.includes(c.category)||!c.info||typeof c.info.summary!=='string'||typeof c.info.useWhen!=='string'||typeof c.info.avoidWhen!=='string'||!Array.isArray(c.info.tradeOffs)||!c.info.tradeOffs.every((s:unknown)=>typeof s==='string')||(c.techOptions!==undefined&&(!Array.isArray(c.techOptions)||!c.techOptions.every((s:unknown)=>typeof s==='string'))))return false;
   componentIds.add(c.id);
  }
  const ids=new Set<string>();
@@ -43,5 +45,5 @@ export function validateDocument(value:unknown):value is Document {
  return Number.isFinite(d.viewport.x)&&Number.isFinite(d.viewport.y)&&Number.isFinite(d.viewport.zoom)&&d.viewport.zoom>0;
 }
 export function migrateDocument(value:unknown):unknown { return value; }
-export function normalizeDocument(d:Document):Document { return {...d,nodes:d.nodes.map(n=>({...n,type:'component',data:{...n.data,componentId:n.data.componentId || (n as any).componentId}})),edges:d.edges.map(e=>({...e,type:'flow',markerEnd:e.markerEnd ?? {type:MarkerType.ArrowClosed},data:{kind:e.data?.kind ?? 'sync',label:e.data?.label ?? '',protocol:e.data?.protocol ?? '',step:e.data?.step ?? 0}}))}; }
+export function normalizeDocument(d:Document):Document { return {...d,nodes:d.nodes.map(n=>({...n,type:'component',data:{...n.data,componentId:n.data.componentId || (n as any).componentId}})),edges:d.edges.map(e=>({...e,type:'flow',markerEnd:e.markerEnd ?? {type:MarkerType.ArrowClosed},data:{...e.data,kind:e.data?.kind ?? 'sync',label:e.data?.label ?? '',protocol:e.data?.protocol ?? '',step:e.data?.step ?? 0}}))}; }
 export function affectedNodes(nodes:DiagramNode[],edges:DiagramEdge[]):Set<string>{const affected=new Set(nodes.filter(n=>n.data.failed).map(n=>n.id));const outgoing=new Map<string,string[]>();for(const edge of edges){const targets=outgoing.get(edge.source)??[];targets.push(edge.target);outgoing.set(edge.source,targets)}const queue=[...affected];for(let i=0;i<queue.length;i++){for(const target of outgoing.get(queue[i])??[]){if(!affected.has(target)){affected.add(target);queue.push(target)}}}return affected}
